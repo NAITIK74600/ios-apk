@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="edufyi_teal">#006E6F</color>
+    <color name="edufyi_dark_teal">#002D33</color>
+    <color name="edufyi_splash_bg">#051322</color>
+    <color name="edufyi_dark_surface">#0B1626</color>
+    <color name="edufyi_surface">#F3F8F8</color>
+</resources>

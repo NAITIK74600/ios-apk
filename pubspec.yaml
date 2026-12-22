@@ -1,0 +1,31 @@
+name: edufyi_hr_gps_companion
+description: Edufyi HR ONE - Complete enterprise HR & Attendance mobile application backed by Edufyi HR ONE.
+publish_to: 'none'
+version: 2.0.0+2
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.4
+  geolocator: ^13.0.2
+  permission_handler: ^11.3.1
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  intl: ^0.20.2
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/

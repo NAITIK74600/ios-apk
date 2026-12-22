@@ -1,0 +1,8 @@
+# Copy this file to android/key.properties (never commit android/key.properties or *.jks files!)
+# Generate a production upload/release keystore with:
+# keytool -genkey -v -keystore android/edufyi-hr-release.jks -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias edufyi_companion_release
+
+storeFile=edufyi-hr-release.jks
+storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
+keyAlias=edufyi_companion_release
+keyPassword=REPLACE_WITH_KEY_PASSWORD
