@@ -26,17 +26,7 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
 
-      - name: Build unsigned iOS archive & package IPA
-        if: ${{ secrets.APPLE_CERTIFICATE_BASE64 == '' }}
-        run: |
-          flutter build ios --release --no-codesign
-          rm -rf build/ios/ipa
-          mkdir -p build/ios/ipa/Payload
-          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
-          (cd build/ios/ipa && zip -r -q Edufyi_HR_ONE-unsigned.ipa Payload)
-
-      - name: Build signed IPA (when Apple signing secrets are configured)
-        if: ${{ secrets.APPLE_CERTIFICATE_BASE64 != '' }}
+      - name: Build iOS IPA (Edufyi HR ONE)
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -44,25 +34,37 @@ jobs:
           EXPORT_OPTIONS_PLIST_BASE64: ${{ secrets.EXPORT_OPTIONS_PLIST_BASE64 }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
-          CERTIFICATE_PATH="$RUNNER_TEMP/certificate.p12"
-          PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
-          EXPORT_PLIST_PATH="$RUNNER_TEMP/ExportOptions.plist"
-          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          if [ -z "${BUILD_CERTIFICATE_BASE64:-}" ]; then
+            echo "Building unsigned iOS archive & packaging IPA..."
+            flutter build ios --config-only --release --no-codesign
+            (cd ios && pod install)
+            flutter build ios --release --no-codesign
+            rm -rf build/ios/ipa
+            mkdir -p build/ios/ipa/Payload
+            cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+            (cd build/ios/ipa && zip -r -q Edufyi_HR_ONE-unsigned.ipa Payload)
+          else
+            echo "Building signed iOS IPA with configured Apple credentials..."
+            CERTIFICATE_PATH="$RUNNER_TEMP/certificate.p12"
+            PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
+            EXPORT_PLIST_PATH="$RUNNER_TEMP/ExportOptions.plist"
+            KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
 
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERTIFICATE_PATH"
-          echo -n "$PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
-          echo -n "$EXPORT_OPTIONS_PLIST_BASE64" | base64 --decode -o "$EXPORT_PLIST_PATH"
+            echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERTIFICATE_PATH"
+            echo -n "$PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
+            echo -n "$EXPORT_OPTIONS_PLIST_BASE64" | base64 --decode -o "$EXPORT_PLIST_PATH"
 
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERTIFICATE_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
+            security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+            security import "$CERTIFICATE_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security list-keychain -d user -s "$KEYCHAIN_PATH"
 
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+            mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+            cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
 
-          flutter build ipa --release --export-options-plist="$EXPORT_PLIST_PATH"
+            flutter build ipa --release --export-options-plist="$EXPORT_PLIST_PATH"
+          fi
 
       - name: Upload iOS build artifact (.ipa)
         uses: actions/upload-artifact@v4
