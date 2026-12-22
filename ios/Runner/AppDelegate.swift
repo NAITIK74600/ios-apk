@@ -50,13 +50,9 @@ private final class EdufyiNativeCoordinator: NSObject,
     let manager = CLLocationManager()
     manager.delegate = self
     manager.desiredAccuracy = kCLLocationAccuracyBest
-    manager.distanceFilter = kCLCLocationDistanceFilterNoneValueCompat
+    manager.distanceFilter = kCLDistanceFilterNone
     return manager
   }()
-
-  private static var kCLCLocationDistanceFilterNoneValueCompat: CLLocationDistance {
-    return kCLDistanceFilterNone
-  }
 
   private let pathMonitor = NWPathMonitor()
   private let pathMonitorQueue = DispatchQueue(label: "com.edufyi.hr.network.monitor")
@@ -561,30 +557,26 @@ private final class EdufyiNativeCoordinator: NSObject,
     let riffChunkSize = 36 + dataByteCount
     var data = Data(capacity: 44 + dataByteCount)
 
-    func appendUInt32(_ value: UInt32) {
+    func appendLE<T: FixedWidthInteger>(_ value: T) {
       var le = value.littleEndian
-      data.append(UnsafeBufferPointer(start: &le, count: 1))
-    }
-    func appendUInt16(_ value: UInt16) {
-      var le = value.littleEndian
-      data.append(UnsafeBufferPointer(start: &le, count: 1))
+      withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
     }
 
     data.append(contentsOf: [0x52, 0x49, 0x46, 0x46]) // "RIFF"
-    appendUInt32(UInt32(riffChunkSize))
+    appendLE(UInt32(riffChunkSize))
     data.append(contentsOf: [0x57, 0x41, 0x56, 0x45]) // "WAVE"
     data.append(contentsOf: [0x66, 0x6D, 0x74, 0x20]) // "fmt "
-    appendUInt32(16)
-    appendUInt16(1) // PCM
-    appendUInt16(1) // Mono
-    appendUInt32(UInt32(sampleRate))
-    appendUInt32(UInt32(sampleRate * 2))
-    appendUInt16(2)
-    appendUInt16(16)
+    appendLE(UInt32(16))
+    appendLE(UInt16(1)) // PCM
+    appendLE(UInt16(1)) // Mono
+    appendLE(UInt32(sampleRate))
+    appendLE(UInt32(sampleRate * 2))
+    appendLE(UInt16(2))
+    appendLE(UInt16(16))
     data.append(contentsOf: [0x64, 0x61, 0x74, 0x61]) // "data"
-    appendUInt32(UInt32(dataByteCount))
-    samples.withUnsafeBufferPointer { ptr in
-      data.append(ptr)
+    appendLE(UInt32(dataByteCount))
+    for sample in samples {
+      appendLE(sample)
     }
     return data
   }
